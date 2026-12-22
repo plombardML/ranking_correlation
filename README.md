@@ -1,8 +1,14 @@
 # Standardized Ranking Correlation Coefficients
 
-This archive contains fucntions to calculate the standardization function $g(x)$ that maps a ranking correlation coefficient $\Gamma$ to a standardized form $g(\Gamma)$ with zero expected value.
-- *ranking_correlation.py* contains the function *standard_gamma_calc()*, to estimate the standardized version of the coefficient for a wide range of parameters. More details in the [`standard_gamma_calc()`](#standard_gamma_calc) section below.
-- *g_estimation.py* contains utilities to replicate or extend the $g$ estimation. More details in the [Estimation of the Standardization Function](#estimation-of-the-standardization-function) section below. 
+This archive contains functions to calculate the standardization function $g(x)$ that maps a ranking correlation coefficient $\Gamma$ to a standardized form $g(\Gamma)$ with zero expected value.
+- *ranking_coefficients.py* contains the function *standard_gamma_calc()*, to estimate the standardized version of the coefficient for a wide range of parameters. More details in the [`standard_gamma_calc()`](#standard_gamma_calc) section below.
+- *g_estimation_utils.py* and the notebook *g_estimation.ipynb* contain utilities to replicate or extend the $g$ estimation (random seeds are fixed in the notebook). More details in the [Estimation of the Standardization Function](#estimation-of-the-standardization-function) section below. 
+- *validate_zero_mean.py* reproduces the out-of-sample check of the zero-expected-value property (Appendix F, Table F1): `python validate_zero_mean.py [repo_dir] [scale]`.
+- *compare_calibrations.py* reproduces the comparison with the piecewise-linear calibration and with alternative selection rules (Section 3.6).
+- *movie_recommendation_application.ipynb* reproduces the MovieLens application (Section 4); *example.ipynb* shows basic usage.
+
+The code accompanies the manuscript *Standardization of Weighted Ranking Correlation Coefficients*; it applies to complete rankings without ties (`aa` and `bb` must be permutations of 1..n).
+
 ## Installation
 
 To execute the code, please clone the archive or download its content.
@@ -27,9 +33,9 @@ def standard_gamma_calc(coeff_type: str, weighting_scheme: str, wtype: int, aa: 
 | `coeff_type` | {'spearman', 'kendall'} | Type of rank correlation coefficient to use. |
 | `weighting_scheme` | {'add', 'mult'} | The method used for computing weights: additive or multiplicative. |
 | `wtype` | {1,2} | An integer identifier for the weight type. wtype=1 corresponds to weighting function $f(i)=1/i$, wtype=2 corresponds to $f(i)=1/(i+n_0)^2$. |
-| `aa` | list of float | First ranking vector. Must be the same length as `bb`. |
-| `bb` | list of float | Second ranking vector. Must be the same length as `aa`. |
-| `n_0` | int | Parameter that further specifies the weigthing function. For `wtype=1` only `n_0=0` is allowed. For `wtype=2`, `n_0=0,1,2` are allowed. |
+| `aa` | list of int | First ranking: a permutation of 1..n (no ties). Must be the same length as `bb`. |
+| `bb` | list of int | Second ranking: a permutation of 1..n (no ties). Must be the same length as `aa`. |
+| `n_0` | int | Parameter that further specifies the weighting function. For `wtype=1` only `n_0=0` is allowed. For `wtype=2`, `n_0=0,1,2` are allowed. |
 
 ---
 
@@ -47,7 +53,7 @@ A dictionary containing the following keys:
 
 ### Raises 
 ------ 
-`ValueError`  if any parameter is outside the acceptable set of values, or if input lists are mismatched in length. 
+`ValueError`  if any parameter is outside the acceptable set of values, if the inputs are not tie-free rankings of the same length, if $n$ exceeds $n_{\rm max}$, or if no admissible $g$ exists (bound consistency error). 
 
 
 ### Range of Validity
@@ -62,11 +68,13 @@ The maximum ranking length $n_{\rm max}$ supported by the current estimation of 
         - `wtype` = `2` $\ \to\ n_{\rm max}= 40000$
 - `coeff_type` = `'kendall'`
     - `weighting_scheme` = `'add'`
-        - `wtype` = `1` $\ \to\ n_{\rm max}= 3000$
+        - `wtype` = `1` $\ \to\ n_{\rm max}= 10000$
         - `wtype` = `2` $\ \to\ n_{\rm max}= \infty$
     - `weighting_scheme` = `'mult'`
-        - `wtype` = `1` $\ \to\ n_{\rm max}= 3000$
-        - `wtype` = `2` $\ \to\ n_{\rm max}= 3000$
+        - `wtype` = `1` $\ \to\ n_{\rm max}= 10000$
+        - `wtype` = `2` $\ \to\ n_{\rm max}= 10000$
+
+For $n\le 10$ exact values are used; for $10<n\le n_{\rm max}$ the regression estimates of Tables G1–G2.
 
 ### Examples 
 -------- 

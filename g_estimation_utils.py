@@ -8,49 +8,36 @@ from params import *
 from ranking_coefficients import n_to_x, n_to_x_log, poly_estimator, x_is_log, w_calculator, gamma_calc, f
 
 
-# # READ pars_dic_dic
-# with open('estimation_results/pars_dic_dic.json', 'r', encoding ='utf8') as json_file:
-#     pars_dic_dic = json.load(json_file)
-
-
 ###########################################
 ####
 # # coefficients optimized for g calculation
 
 def w_calculator_permutations(bb, n_0, aa_w, weight_type=1, weighting_scheme='add'):
-    bb_w = np.array([f(x, weight_type=weight_type, n_0=n_0) for x in bb])
+    bb_w = f(np.asarray(bb, dtype=float), weight_type=weight_type, n_0=n_0)
     if weighting_scheme == 'add':
         return aa_w + bb_w
     elif weighting_scheme == 'mult':
         return aa_w * bb_w
-    else:
-        raise ValueError(f"Unexpected weighting_scheme: {weighting_scheme}")
-
+    raise ValueError(f"Unexpected weighting_scheme: {weighting_scheme}")
 
 def spearman_permutations(bb, w):
-    n = len(bb)
-    wsum = sum(w)
-    aam = sum([w[i] * (i + 1) for i in range(n)]) / wsum
-    bbm = sum([w[i] * bb[i] for i in range(n)]) / wsum
-    ssa = math.sqrt(sum([w[i] * ((i + 1) ** 2 - aam ** 2) for i in range(n)]) / wsum)
-    ssb = math.sqrt(sum([w[i] * (bb[i] ** 2 - bbm ** 2) for i in range(n)]) / wsum)
-    coeff = sum([w[i] * (i + 1 - aam) * (bb[i] - bbm) for i in range(n)]) / (wsum * ssa * ssb)
-    return coeff
+    bb = np.asarray(bb, dtype=float)
+    w = np.asarray(w, dtype=float)
+    a = np.arange(1, len(bb) + 1, dtype=float)
+    w = w / w.sum()
+    am, bm = w @ a, w @ bb
+    return (w @ (a * bb) - am * bm) / math.sqrt((w @ (a * a) - am ** 2) * (w @ (bb * bb) - bm ** 2))
 
 
 def kendall_permutations(bb, w):
-    n = len(bb)
-    num = 0
-    den = 0
-    for i in range(0, n):
-        for j in range(0, i):
-            x = w[i] * w[j]
-            num +=  - x * np.sign((bb[j] - bb[i]))
-            den += x
-        for j in range(i + 1, n):
-            x = w[i] * w[j]
-            num += x * np.sign((bb[j] - bb[i]))
-            den += x
+    bb = np.asarray(bb, dtype=float)
+    w = np.asarray(w, dtype=float)
+    num = 0.0
+    den = 0.0
+    for i in range(len(bb) - 1):
+        ww = w[i] * w[i + 1:]
+        num += np.dot(ww, np.sign(bb[i + 1:] - bb[i]))
+        den += ww.sum()
     return num / den
 
 
@@ -116,9 +103,9 @@ def n_samp_calc(coeff_type, n):
     n = int(n)
     if coeff_type == 'kendall':
         n_samp = n_samp_kendall
-        if n > 1500:
-            n_samp = int(round(n_samp / 5))
-    elif coeff_type == 'spearman':
+        # if n > 1500:
+        #     n_samp = int(round(n_samp / 5))
+    if coeff_type == 'spearman':
         n_samp = n_samp_spearman
     if n <= 100:
         n_samp = n_samp * 10
